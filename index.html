@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <link rel="manifest" href="data:application/manifest+json,{'name':'Библия','short_name':'Библия','start_url':'.','display':'standalone','background_color':'#1a1a1a','theme_color':'#d4af37'}">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Библия — Случайный стих</title>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; display: flex; justify-content: center; align-items: center; min-height: 100vh; background-color: #1a1a1a; color: #f4f4f4; font-family: 'Merriweather', serif; text-align: center; }
+        .container { width: 92%; max-width: 800px; padding: 40px; background: rgba(255, 255, 255, 0.05); border-radius: 20px; box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6); opacity: 0; transform: translateY(20px); transition: 0.8s ease; }
+        .container.visible { opacity: 1; transform: translateY(0); }
+        .verse { font-size: 1.5rem; line-height: 1.6; margin-bottom: 25px; font-style: italic; }
+        .reference { font-size: 1rem; color: #d4af37; text-transform: uppercase; letter-spacing: 2px; }
+        .loader { border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid #d4af37; border-radius: 50%; width: 50px; height: 50px; animation: spin 1s linear infinite; display: inline-block; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div class="container" id="quote-box">
+        <div id="loading-spinner"><div class="loader"></div></div>
+        <div class="verse" id="verse-text" style="display: none;"></div>
+        <div class="reference" id="verse-ref" style="display: none;"></div>
+    </div>
+
+    <script>
+        const URL = 'https://gist.githubusercontent.com/a1ip/0a5ec1b89e79b4490ef5992a80e72eeb/raw/643fb1089165676903b05852cb7d72cb2f51b2f8/rst.json';
+
+        const bookNames = {
+            1: "Бытие", 2: "Исход", 3: "Левит", 4: "Числа", 5: "Второзаконие", 6: "Иисус Навин", 7: "Судьи", 8: "Руфь", 9: "1 Царств", 10: "2 Царств", 11: "3 Царств", 12: "4 Царств", 13: "1 Паралипоменон", 14: "2 Паралипоменон", 15: "Ездра", 16: "Неемия", 17: "Есфирь", 18: "Иов", 19: "Псалтирь", 20: "Притчи", 21: "Екклесиаст", 22: "Песнь Песней", 23: "Исаия", 24: "Иеремия", 25: "Плач Иеремии", 26: "Иезекииль", 27: "Даниил", 28: "Осия", 29: "Иоиль", 30: "Амос", 31: "Авдий", 32: "Иона", 33: "Михей", 34: "Наум", 35: "Аввакум", 36: "Софония", 37: "Аггей", 38: "Захария", 39: "Малахия",
+            40: "Матфея", 41: "Марка", 42: "Луки", 43: "Иоанна", 44: "Деяния", 45: "Римлянам", 46: "1 Коринфянам", 47: "2 Коринфянам", 48: "Галатам", 49: "Ефесянам", 50: "Филиппийцам", 51: "Колоссянам", 52: "1 Фессалоникийцам", 53: "2 Фессалоникийцам", 54: "1 Тимофею", 55: "2 Тимофею", 56: "Титу", 57: "Филимону", 58: "Евреям", 59: "Иакова", 60: "1 Петра", 61: "2 Петра", 62: "1 Иоанна", 63: "2 Иоанна", 64: "3 Иоанна", 65: "Иуды", 66: "Откровение"
+        };
+
+        async function loadVerse() {
+            const textElement = document.getElementById('verse-text');
+            const refElement = document.getElementById('verse-ref');
+            const box = document.getElementById('quote-box');
+            const loader = document.getElementById('loading-spinner');
+
+            try {
+                const response = await fetch(URL);
+                const data = await response.json();
+
+                // Фильтр: только Новый Завет (ID от 40 до 66)
+                // Если хочешь ВСЮ Библию — просто удали ".filter(...)"
+                const books = data.Books.filter(b => b.BookId >= 40 && b.BookId <= 66);
+                
+                const randomBook = books[Math.floor(Math.random() * books.length)];
+                const randomChapter = randomBook.Chapters[Math.floor(Math.random() * randomBook.Chapters.length)];
+                const randomVerse = randomChapter.Verses[Math.floor(Math.random() * randomChapter.Verses.length)];
+
+                loader.style.display = 'none';
+                textElement.textContent = `«${randomVerse.Text}»`;
+                
+                const bName = bookNames[randomBook.BookId] || `Книга ${randomBook.BookId}`;
+                refElement.textContent = `— ${bName} ${randomChapter.ChapterId}:${randomVerse.VerseId}`;
+
+                textElement.style.display = 'block';
+                refElement.style.display = 'block';
+                box.classList.add('visible');
+
+            } catch (e) {
+                console.error(e);
+                loader.innerHTML = "<p style='color: #ff6b6b'>Ошибка загрузки. Проверьте интернет.</p>";
+            }
+        }
+
+        window.onload = loadVerse;
+    </script>
+    <script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('data:text/javascript,self.addEventListener("fetch", function(event) {})');
+    }
+</script>
+
+</body>
+</html>
